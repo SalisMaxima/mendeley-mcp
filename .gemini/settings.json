@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mendeley": {
+      "command": ".venv/bin/mendeley-mcp",
+      "args": []
+    }
+  }
+}

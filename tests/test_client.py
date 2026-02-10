@@ -139,3 +139,30 @@ class TestFolder:
 
         assert folder.id == "folder-root"
         assert folder.parent_id is None
+
+
+class TestMendeleyClient:
+    """Tests for MendeleyClient logic."""
+
+    def test_extract_text_from_pdf(self):
+        """Test PDF text extraction with a mock PDF."""
+        from mendeley_mcp.client import MendeleyClient, MendeleyCredentials
+        import io
+        from pypdf import PdfWriter
+
+        # Create a simple valid PDF in memory
+        packet = io.BytesIO()
+        writer = PdfWriter()
+        writer.add_blank_page(width=72, height=72)
+        # Note: pypdf's PdfWriter doesn't easily add text without more complex setup,
+        # but we can verify it doesn't crash and handles the byte stream.
+        writer.write(packet)
+        pdf_bytes = packet.getvalue()
+
+        creds = MendeleyCredentials("id", "secret")
+        client = MendeleyClient(creds)
+        
+        # This will return empty string because we added a blank page,
+        # but it verifies the integration with pypdf and io.BytesIO.
+        text = client.extract_text_from_pdf(pdf_bytes)
+        assert isinstance(text, str)

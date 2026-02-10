@@ -89,6 +89,130 @@ def format_document(doc: Document) -> dict[str, Any]:
 
 
 @mcp.tool()
+async def mendeley_read_document_content(
+    document_id: str,
+) -> str:
+    """
+    Extract and read the text content from a document's PDF file.
+
+    Use this to "read" the full paper for analysis.
+
+    Args:
+        document_id: The Mendeley document ID
+
+    Returns:
+        The text content of the PDF or an error message
+    """
+    client = await get_client()
+
+    try:
+        content = await client.get_file_content(document_id)
+        if not content:
+            return json.dumps({"error": "No PDF file attached to this document."})
+
+        text = client.extract_text_from_pdf(content)
+        return text
+    except Exception as e:
+        return json.dumps({"error": f"Failed to read document: {str(e)}"})
+
+
+@mcp.tool()
+async def mendeley_trash_document(
+    document_id: str,
+) -> str:
+    """
+    Move a document to the trash (soft delete).
+
+    Args:
+        document_id: The ID of the document to trash
+
+    Returns:
+        Success message or error
+    """
+    client = await get_client()
+    try:
+        await client.trash_document(document_id)
+        return json.dumps({"success": True, "message": f"Document {document_id} moved to trash"}, indent=2)
+    except Exception as e:
+        return json.dumps({"error": str(e)})
+
+
+@mcp.tool()
+async def mendeley_update_document(
+    document_id: str,
+    title: str | None = None,
+    doc_type: str | None = None,
+    authors: list[dict[str, str]] | None = None,
+    year: int | None = None,
+    source: str | None = None,
+    abstract: str | None = None,
+    identifiers: dict[str, str] | None = None,
+) -> str:
+    """
+    Update the metadata of an existing document.
+
+    Args:
+        document_id: The ID of the document to update
+        title: New title
+        doc_type: New document type
+        authors: New list of author dicts
+        year: New publication year
+        source: New journal/book name
+        abstract: New abstract
+        identifiers: New dict of identifiers (doi, etc.)
+
+    Returns:
+        JSON object with the updated document
+    """
+    client = await get_client()
+
+    kwargs: dict[str, Any] = {}
+    if title:
+        kwargs["title"] = title
+    if doc_type:
+        kwargs["type"] = doc_type
+    if authors:
+        kwargs["authors"] = authors
+    if year:
+        kwargs["year"] = year
+    if source:
+        kwargs["source"] = source
+    if abstract:
+        kwargs["abstract"] = abstract
+    if identifiers:
+        kwargs["identifiers"] = identifiers
+
+    try:
+        doc = await client.update_document(document_id, **kwargs)
+        return json.dumps(format_document(doc), indent=2)
+    except Exception as e:
+        return json.dumps({"error": str(e)})
+
+
+@mcp.tool()
+async def mendeley_remove_document_from_folder(
+    folder_id: str,
+    document_id: str,
+) -> str:
+    """
+    Remove a document from a specific folder.
+
+    Args:
+        folder_id: The ID of the folder
+        document_id: The ID of the document to remove
+
+    Returns:
+        Success message or error
+    """
+    client = await get_client()
+    try:
+        await client.remove_document_from_folder(folder_id, document_id)
+        return json.dumps({"success": True, "message": f"Document {document_id} removed from folder {folder_id}"}, indent=2)
+    except Exception as e:
+        return json.dumps({"error": str(e)})
+
+
+@mcp.tool()
 async def mendeley_search_library(
     query: str,
     limit: int = 20,

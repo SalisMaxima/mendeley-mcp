@@ -7,8 +7,10 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from typing import Any
+import io
 
 import httpx
+from pypdf import PdfReader
 
 MENDELEY_API_BASE = "https://api.mendeley.com"
 MENDELEY_AUTH_URL = "https://api.mendeley.com/oauth/authorize"
@@ -301,23 +303,62 @@ class MendeleyClient:
 
         file_id = files[0]["id"]
 
-        # Get the download URL
+        # Get the download URL (Mendeley returns a 303 redirect)
+        # We use a separate request to handle the redirect to the actual file storage
         response = await self._request(
             "GET",
             f"/files/{file_id}",
             accept="application/vnd.mendeley-file.1+json",
         )
 
-        # The response contains a redirect URL for download
+        # The response contains a redirect URL for download in the Location header
         download_url = response.headers.get("Location")
         if not download_url:
             return None
 
-        # Download the actual file
+        # Download the actual file from the signed URL
         async with httpx.AsyncClient() as download_client:
             file_response = await download_client.get(download_url)
             file_response.raise_for_status()
             return file_response.content
+
+    def extract_text_from_pdf(self, content: bytes) -> str:
+        """Extract text from PDF content."""
+        try:
+            reader = PdfReader(io.BytesIO(content))
+            text = ""
+            for page in reader.pages:
+                text += page.extract_text() + "\n"
+            return text
+        except Exception as e:
+            return f"Error extracting PDF text: {str(e)}"
+
+    async def trash_document(self, document_id: str) -> None:
+        """Move a document to the trash."""
+        await self._request(
+            "POST",
+            f"/documents/{document_id}/trash",
+        )
+
+    async def update_document(self, document_id: str, **kwargs: Any) -> Document:
+        """Update a document's metadata."""
+        response = await self._request(
+            "PATCH",
+            f"/documents/{document_id}",
+            accept="application/vnd.mendeley-document.1+json",
+            json=kwargs,
+            headers={
+                "Content-Type": "application/vnd.mendeley-document.1+json",
+            },
+        )
+        return Document.from_api(response.json())
+
+    async def remove_document_from_folder(self, folder_id: str, document_id: str) -> None:
+        """Remove a document from a folder."""
+        await self._request(
+            "DELETE",
+            f"/folders/{folder_id}/documents/{document_id}",
+        )
 
     async def search_catalog(
         self,
