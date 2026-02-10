@@ -336,6 +336,50 @@ async def mendeley_add_document(
         return json.dumps({"error": str(e)})
 
 
+@mcp.tool()
+async def mendeley_create_folder(name: str) -> str:
+    """
+    Create a new folder in your Mendeley library.
+
+    Args:
+        name: Name of the folder to create
+
+    Returns:
+        JSON object with the created folder details
+    """
+    client = await get_client()
+    try:
+        folder = await client.create_folder(name)
+        return json.dumps({
+            "id": folder.id,
+            "name": folder.name,
+            "parent_id": folder.parent_id,
+            "created": folder.created
+        }, indent=2)
+    except Exception as e:
+        return json.dumps({"error": str(e)})
+
+
+@mcp.tool()
+async def mendeley_add_document_to_folder(folder_id: str, document_id: str) -> str:
+    """
+    Add a document to a specific folder.
+
+    Args:
+        folder_id: The ID of the folder
+        document_id: The ID of the document to add
+
+    Returns:
+        Success message or error
+    """
+    client = await get_client()
+    try:
+        await client.add_document_to_folder(folder_id, document_id)
+        return json.dumps({"success": True, "message": f"Document {document_id} added to folder {folder_id}"}, indent=2)
+    except Exception as e:
+        return json.dumps({"error": str(e)})
+
+
 @mcp.resource("mendeley://library/recent")
 async def get_recent_documents() -> str:
     """Get the 10 most recently modified documents in the library."""

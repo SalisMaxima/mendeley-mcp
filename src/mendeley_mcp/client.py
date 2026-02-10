@@ -381,3 +381,28 @@ class MendeleyClient:
             },
         )
         return Document.from_api(response.json())
+
+    async def create_folder(self, name: str) -> Folder:
+        """Create a new folder."""
+        response = await self._request(
+            "POST",
+            "/folders",
+            accept="application/vnd.mendeley-folder.1+json",
+            json={"name": name},
+            headers={
+                "Content-Type": "application/vnd.mendeley-folder.1+json",
+            },
+        )
+        return Folder.from_api(response.json())
+
+    async def add_document_to_folder(self, folder_id: str, document_id: str) -> None:
+        """Add a document to a specific folder."""
+        await self._request(
+            "POST",
+            f"/folders/{folder_id}/documents",
+            accept="application/vnd.mendeley-document.1+json",
+            json={"id": document_id},
+            headers={
+                "Content-Type": "application/vnd.mendeley-document.1+json",
+            },
+        )
