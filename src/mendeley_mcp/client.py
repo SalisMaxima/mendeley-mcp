@@ -316,22 +316,20 @@ class MendeleyClient:
         if not download_url:
             return None
 
-        # Download the actual file from the signed URL
-        async with httpx.AsyncClient() as download_client:
-            file_response = await download_client.get(download_url)
-            file_response.raise_for_status()
-            return file_response.content
+        # Download the actual file from the signed URL using the existing client
+        file_response = await self.client.get(download_url)
+        file_response.raise_for_status()
+        return file_response.content
 
     def extract_text_from_pdf(self, content: bytes) -> str:
         """Extract text from PDF content."""
-        try:
-            reader = PdfReader(io.BytesIO(content))
-            text = ""
-            for page in reader.pages:
-                text += page.extract_text() + "\n"
-            return text
-        except Exception as e:
-            return f"Error extracting PDF text: {str(e)}"
+        reader = PdfReader(io.BytesIO(content))
+        pages = []
+        for page in reader.pages:
+            text = page.extract_text()
+            if text:
+                pages.append(text)
+        return "\n".join(pages)
 
     async def trash_document(self, document_id: str) -> None:
         """Move a document to the trash."""

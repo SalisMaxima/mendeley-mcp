@@ -111,7 +111,7 @@ async def mendeley_read_document_content(
             return json.dumps({"error": "No PDF file attached to this document."})
 
         text = client.extract_text_from_pdf(content)
-        return text
+        return json.dumps({"content": text}, indent=2)
     except Exception as e:
         return json.dumps({"error": f"Failed to read document: {str(e)}"})
 
@@ -181,6 +181,9 @@ async def mendeley_update_document(
         kwargs["abstract"] = abstract
     if identifiers:
         kwargs["identifiers"] = identifiers
+
+    if not kwargs:
+        return json.dumps({"error": "No update fields provided. Please specify at least one field to update (title, year, authors, etc.)."})
 
     try:
         doc = await client.update_document(document_id, **kwargs)
